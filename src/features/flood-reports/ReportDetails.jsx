@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../components/WorkspaceSidebar';
-import { reportStatuses } from './reportData';
+import { pendingSync, reportStatuses } from './reportData';
 import { sampleFloodPhotoUrl } from './sampleFloodPhotos';
 
 const fullReportDate = new Intl.DateTimeFormat('en-PH', {
@@ -32,7 +32,7 @@ function ReportPhotoPreview({ src, alt }) {
   </div>;
 }
 
-export default function ReportDetails({ report, allowCall = false, showStatus = true, photoInLocation = false, onLocate }) {
+export default function ReportDetails({ report, allowCall = false, showStatus = true, photoInLocation = false, showMapLink = true, onLocate }) {
   const reporter = report.reporter;
   const [photoUrl, setPhotoUrl] = useState('');
   const samplePhoto = !report.photo && report.isSample;
@@ -69,7 +69,7 @@ export default function ReportDetails({ report, allowCall = false, showStatus = 
       <section className="reporter-card reporter-detail-card">
         <div className="reporter-card-heading">
           <h2><Icon name="pin" /> Location</h2>
-          {coordinates && (onLocate
+          {showMapLink && coordinates && (onLocate
             ? <button type="button" className="reporter-map-link municipal-locate-button" onClick={onLocate}>View on map</button>
             : <a className="reporter-map-link" target="_blank" rel="noopener noreferrer"
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinates)}`}>Open Maps</a>)}
@@ -113,6 +113,6 @@ export default function ReportDetails({ report, allowCall = false, showStatus = 
         </dl>
       </section>
     </div>
-    <footer className="reporter-card reporter-detail-date"><Icon name="calendar" /> Submitted on {submitted}</footer>
+    <footer className="reporter-card reporter-detail-date"><Icon name="calendar" /> {report.status === pendingSync ? 'Saved on' : 'Submitted on'} {submitted}</footer>
   </div>;
 }

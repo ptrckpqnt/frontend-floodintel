@@ -4,7 +4,7 @@ import EditAccountProfile from './EditAccountProfile';
 import SignOutDialog from './SignOutDialog';
 import { Icon } from './WorkspaceSidebar';
 
-export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false }) {
+export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false, connection, readOnly = false }) {
   const confirmation = useRef(null);
   const editDialog = useRef(null);
   const [editVersion, setEditVersion] = useState(0);
@@ -26,9 +26,10 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
       <div className="reporter-profile-heading">
         <AccountAvatar account={account} className="reporter-profile-avatar" letters={avatarLetters} />
         <h1>{account.fullName}</h1>
+        {connection}
       </div>
       <div className="reporter-profile-actions">
-        <button className="secondary reporter-edit-profile-button" type="button" onClick={openEditor}>Edit Profile</button>
+        {!readOnly && <button className="secondary reporter-edit-profile-button" type="button" onClick={openEditor}>Edit Profile</button>}
         {onSignOut && <button className="reporter-profile-logout" type="button" onClick={() => confirmation.current.showModal()}>Log Out</button>}
       </div>
     </div>
@@ -48,10 +49,10 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
       </dl>
     </section>
     {onSignOut && <SignOutDialog dialogRef={confirmation} onSignOut={onSignOut} />}
-    <dialog ref={editDialog} className="reporter-edit-dialog" aria-labelledby="reporter-edit-title"
+    {!readOnly && <dialog ref={editDialog} className="reporter-edit-dialog" aria-labelledby="reporter-edit-title"
       onClose={() => setEditVersion((previous) => previous + 1)}>
       <EditAccountProfile key={editVersion} account={account} onSaved={saveProfile}
         onCancel={() => editDialog.current.close()} />
-    </dialog>
+    </dialog>}
   </section>;
 }

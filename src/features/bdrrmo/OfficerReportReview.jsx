@@ -3,7 +3,7 @@ import ReportDetails from '../flood-reports/ReportDetails';
 import { ReportStatus } from '../flood-reports/ReportCards';
 import useInboxScrollbar from './useInboxScrollbar';
 
-export default function OfficerReportReview({ report, onBack, onDecision, focusOnOpen, desktop }) {
+export default function OfficerReportReview({ report, onBack, onDecision, focusOnOpen, desktop, connection }) {
   const reviewScrollbar = useInboxScrollbar(desktop);
   const [note, setNote] = useState('');
   const [error, setError] = useState(false);
@@ -45,7 +45,10 @@ export default function OfficerReportReview({ report, onBack, onDecision, focusO
         <span className="reporter-back-icon" aria-hidden="true" />
       </button>}
       <div className="officer-review-heading">
-        <h2 id="officer-review-title" ref={heading} tabIndex={-1}>Report Details</h2>
+        <div className="workspace-title-row">
+          <h2 id="officer-review-title" ref={heading} tabIndex={-1}>Report Details</h2>
+          {connection}
+        </div>
         <p>Report #{report.id}</p>
       </div>
       <ReportStatus status={report.status} />

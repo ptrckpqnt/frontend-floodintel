@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Icon } from '../../components/WorkspaceSidebar';
 import { summarizeReports } from './sitRepSummary';
 import useInboxScrollbar from './useInboxScrollbar';
@@ -9,13 +9,16 @@ const dateFormat = new Intl.DateTimeFormat('en-PH', {
   dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Manila',
 });
 
-function SitRepHeader({ title, subtitle, onBack, onCreate }) {
+function SitRepHeader({ title, subtitle, onBack, onCreate, connection }) {
   return <header className="reporter-history-header sitrep-header">
     <div className="sitrep-heading">
       {onBack && <button type="button" className="reporter-text-button officer-review-back" aria-label="Back to Situation Reports" onClick={onBack}>
         <span className="reporter-back-icon" aria-hidden="true" />
       </button>}
-      <div><h1>{title}</h1><p>{subtitle}</p></div>
+      <div className="sitrep-title">
+        <div className="workspace-title-row"><h1>{title}</h1>{connection}</div>
+        <p>{subtitle}</p>
+      </div>
     </div>
     {onCreate && <button type="button" className="reporter-primary" onClick={onCreate}><Icon name="submit" /> Create New SitRep</button>}
   </header>;
@@ -28,7 +31,7 @@ function SitRepDetails({ report, desktop = false, includedReports = [] }) {
     id={desktop ? 'sitrep-detail-panel' : undefined} aria-labelledby={desktop ? 'sitrep-detail-title' : undefined}>
     <header className={desktop ? 'reporter-history-header officer-review-header' : 'reporter-card-heading'}>
       <h2 id={desktop ? 'sitrep-detail-title' : undefined}>SitRep #{report.reference}</h2>
-      <span className="reporter-status" data-tone="sent">Endorsed</span>
+      <span className="reporter-status" data-tone={report.queued ? 'waiting' : 'sent'}>{report.queued ? 'Pending sync' : 'Endorsed'}</span>
     </header>
     <div className={desktop ? 'officer-review-scroll officer-scrollbar sitrep-card sitrep-detail-content' : undefined} {...scrollbar}>
       <p className="sitrep-meta"><Icon name="calendar" /> {dateFormat.format(report.createdAt)}</p>
@@ -36,7 +39,7 @@ function SitRepDetails({ report, desktop = false, includedReports = [] }) {
         <div><dt>Reports</dt><dd>{report.reportCount}</dd></div>
         <div><dt>{desktop ? 'Affected families' : 'Families'}</dt><dd>{report.families}</dd></div>
         {desktop ? <div><dt>Worst flood level</dt><dd>{report.worstLevel || 'Not recorded'}</dd></div>
-          : <div><dt>Status</dt><dd>Sent</dd></div>}
+          : <div><dt>Status</dt><dd>{report.queued ? 'Saved offline' : 'Endorsed in demo'}</dd></div>}
       </dl>
       {!desktop && <p className="sitrep-meta"><Icon name="inbox" /> Worst level <strong>{report.worstLevel}</strong></p>}
       {report.evacuationNeeded && <p className="sitrep-meta sitrep-flag"><Icon name="alert" /> Evacuation needed</p>}
@@ -57,14 +60,15 @@ function SitRepDetails({ report, desktop = false, includedReports = [] }) {
   </article>;
 }
 
-export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
+export function SitRepList({ sitReps, reports, barangay, onCreate, message, connection }) {
   const desktop = useOfficerDesktop();
   const scrollbar = useInboxScrollbar(desktop);
   const [selectedId, setSelectedId] = useState(null);
   const selected = sitReps.find(({ id }) => id === selectedId) ?? sitReps[0];
 
   return <section className="officer-split-view" aria-label="Situation Reports">
-    <SitRepHeader title="Situation Reports" subtitle={`SitReps endorsed to MDRRMO · Brgy. ${barangay}`} onCreate={onCreate} />
+    <SitRepHeader title="Situation Reports" subtitle={`Queued and endorsed SitReps · Brgy. ${barangay}`}
+      onCreate={onCreate} connection={connection} />
     {desktop && selected ? <div className="officer-split-body">
       <div className="sitrep-list-scroll officer-scrollbar" {...scrollbar}>
         {message && <p className="sitrep-message" role="status">{message}</p>}
@@ -76,6 +80,7 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
                 <strong>SitRep #{report.reference}</strong>
                 <small>{dateFormat.format(report.createdAt)}</small>
                 <small>{report.reportCount} {report.reportCount === 1 ? 'report' : 'reports'} · {report.families} affected {report.families === 1 ? 'family' : 'families'}</small>
+                {report.queued && <small>Pending sync</small>}
                 {report.evacuationNeeded && <small className="sitrep-row-alert">Evacuation needed</small>}
               </span>
               <Icon name="chevron" />
@@ -89,18 +94,19 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
       {message && <p className="sitrep-message" role="status">{message}</p>}
       {selected ? <div className="sitrep-list">
         {sitReps.map((report) => <SitRepDetails key={report.id} report={report} />)}
-      </div> : <p>No endorsed situation reports yet.</p>}
+      </div> : <p>No situation reports yet.</p>}
     </div>}
   </section>;
 }
 
-export function NewSitRep({ reports, account, onBack, onEndorse }) {
+export function NewSitRep({ reports, account, onBack, onEndorse, connection, online }) {
   const [selectedIds, setSelectedIds] = useState(() => reports.slice(0, 1).map(({ id }) => id));
   const [familyOverride, setFamilyOverride] = useState('');
   const [evacuationStatus, setEvacuationStatus] = useState('');
   const [narrative, setNarrative] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const submissionId = useRef(null);
   const selected = reports.filter(({ id }) => selectedIds.includes(id));
   const summary = summarizeReports(selected);
   const families = familyOverride === '' ? summary.families : Number(familyOverride);
@@ -116,7 +122,8 @@ export function NewSitRep({ reports, account, onBack, onEndorse }) {
     setError('');
     setSaving(true);
     try {
-      await onEndorse(selected.map(({ id }) => id), {
+      submissionId.current ??= crypto.randomUUID();
+      await onEndorse(submissionId.current, selected.map(({ id }) => id), {
         ...summary, families, evacuationStatus: evacuationStatus.trim(), narrative: narrative.trim(),
       });
     } catch (failure) {
@@ -126,7 +133,7 @@ export function NewSitRep({ reports, account, onBack, onEndorse }) {
   }
 
   return <>
-    <SitRepHeader title="New Situation Report" subtitle={`Brgy. ${account.barangay}`} onBack={onBack} />
+    <SitRepHeader title="New Situation Report" subtitle={`Brgy. ${account.barangay}`} onBack={onBack} connection={connection} />
     <form className="reporter-home-body sitrep-form" onSubmit={submit}>
       <section className="reporter-card sitrep-picker">
         <h2><Icon name="reports" /> Step 1 — Select Reports to Include</h2>
@@ -187,9 +194,9 @@ export function NewSitRep({ reports, account, onBack, onEndorse }) {
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="reporter-primary sitrep-endorse" disabled={!selected.length || saving}>
-          <Icon name="send" /> {saving ? 'Saving…' : 'Endorse to MDRRMO'}
+          <Icon name="send" /> {saving ? 'Saving…' : online ? 'Endorse to MDRRMO' : 'Queue endorsement'}
         </button>
-        <small>Demo only. Endorsements are saved in this browser.</small>
+        <small>{online ? 'Demo only. Endorsements are saved in this browser.' : 'Saved on this device and endorsed in the demo when you reconnect.'}</small>
       </section>
     </form>
   </>;

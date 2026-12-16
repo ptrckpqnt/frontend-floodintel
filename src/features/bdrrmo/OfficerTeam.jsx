@@ -58,7 +58,7 @@ function TeamAccountForm({ team, titleId, busy, setBusy, onCancel, onCreated }) 
   </form>;
 }
 
-export default function OfficerTeam({ account, inlineAddButton = false }) {
+export default function OfficerTeam({ account, inlineAddButton = false, readOnly = false }) {
   const municipal = account.role === 'MDRRMO Officer';
   const team = municipal ? barangayOfficers : fieldReporters;
   const detailsGroup = useId();
@@ -89,7 +89,7 @@ export default function OfficerTeam({ account, inlineAddButton = false }) {
     else addDialog.current.close();
   }
 
-  const addButton = !showForm && <button type="button" className="reporter-primary officer-team-add"
+  const addButton = !readOnly && !showForm && <button type="button" className="reporter-primary officer-team-add"
     aria-haspopup={municipal ? undefined : 'dialog'} onClick={() => {
       setMessage('');
       if (municipal) setShowForm(true);
@@ -110,7 +110,7 @@ export default function OfficerTeam({ account, inlineAddButton = false }) {
         <div><h2>{account.fullName}</h2><p>{account.role} · {municipal ? account.barangay : `Brgy. ${account.barangay}`}</p></div>
         {inlineAddButton && addButton}
       </section>
-      {showForm ? accountForm : !inlineAddButton && addButton}
+      {!readOnly && (showForm ? accountForm : !inlineAddButton && addButton)}
     </div>
     <section className="reporter-card officer-team-roster">
       <h2><Icon name="team" /> {team.title} <span className="count-badge">{members.length}</span></h2>
@@ -136,12 +136,12 @@ export default function OfficerTeam({ account, inlineAddButton = false }) {
               <div><dt>Position</dt><dd>{member.role}</dd></div>
               <div><dt>Barangay</dt><dd>{member.barangay}</dd></div>
             </dl>
-            <button type="button" className="officer-team-remove" onClick={() => remove(member)}>Remove from Team</button>
+            {!readOnly && <button type="button" className="officer-team-remove" onClick={() => remove(member)}>Remove from Team</button>}
           </div>
         </details>)}
       </div>
     </section>
-    {!municipal && <dialog className="officer-team-dialog" ref={addDialog} aria-labelledby={formTitleId}
+    {!municipal && !readOnly && <dialog className="officer-team-dialog" ref={addDialog} aria-labelledby={formTitleId}
       onCancel={(event) => { if (creatingAccount) event.preventDefault(); }}
       onClose={() => setFormVersion((version) => version + 1)}>
       {accountForm}

@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/WorkspaceSidebar';
 import { ReportHistoryCard } from '../flood-reports/ReportCards';
-import { reportStatuses } from '../flood-reports/reportData';
+import { pendingSync, reportStatuses } from '../flood-reports/reportData';
 import OfficerReportReview from './OfficerReportReview';
 import useInboxScrollbar from './useInboxScrollbar';
 import useOfficerDesktop from './useOfficerDesktop';
 
-export default function OfficerInbox({ reports, account, status, onStatusChange, selected, onSelect, onDecision }) {
+export default function OfficerInbox({ reports, account, status, onStatusChange, selected, onSelect, onDecision, connection }) {
   const desktop = useOfficerDesktop();
   const listScrollbar = useInboxScrollbar(desktop);
   const [search, setSearch] = useState('');
@@ -54,7 +54,10 @@ export default function OfficerInbox({ reports, account, status, onStatusChange,
 
   return <section className={`officer-inbox officer-split-view reporter-history${review ? ' officer-inbox-reviewing' : ''}`} aria-labelledby="officer-inbox-title">
     <header className="reporter-history-header officer-inbox-header">
-      <h1 id="officer-inbox-title">Barangay Inbox</h1>
+      <div className="workspace-title-row">
+        <h1 id="officer-inbox-title">Barangay Inbox</h1>
+        {connection}
+      </div>
       <p>Flood reports from Brgy. {account.barangay}</p>
     </header>
     <div className="officer-inbox-body officer-split-body">
@@ -73,7 +76,7 @@ export default function OfficerInbox({ reports, account, status, onStatusChange,
             onSelect(null);
           }}>
             <option value="">All Reports</option>
-            {Object.keys(reportStatuses).map((value) => <option key={value}>{value}</option>)}
+            {Object.keys(reportStatuses).filter((value) => value !== pendingSync).map((value) => <option key={value}>{value}</option>)}
           </select>
           <select aria-label="Sort reports" value={sort} onChange={(event) => changeSort(event.target.value)}>
             <option value="newest">Newest first</option>
@@ -92,7 +95,7 @@ export default function OfficerInbox({ reports, account, status, onStatusChange,
         </div>
       </div>
       {review ? <OfficerReportReview key={review.id} report={review} onBack={desktop ? undefined : closeReview}
-        onDecision={onDecision} focusOnOpen={review.id === selected?.id} desktop={desktop} />
+        onDecision={onDecision} focusOnOpen={review.id === selected?.id} desktop={desktop} connection={desktop ? undefined : connection} />
         : <div className="officer-review-empty">
           <Icon name="reports" />
           <p>No reports to display.</p>
