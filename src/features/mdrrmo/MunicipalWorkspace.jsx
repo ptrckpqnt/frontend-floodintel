@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import WorkspaceSidebar, { Icon, WorkspaceBrand } from '../../components/WorkspaceSidebar';
-import AccountAvatar from '../../components/AccountAvatar';
+import SignOutDialog from '../../components/SignOutDialog';
+import WorkspaceAccountMenu from '../../components/WorkspaceAccountMenu';
 import WorkspaceProfile from '../../components/WorkspaceProfile';
 import { reportBarangays } from '../auth/demoAccounts';
 import OfficerTeam from '../bdrrmo/OfficerTeam';
@@ -11,6 +12,7 @@ import './municipal.css';
 
 const panelTitles = { reports: 'Situation Reports', priority: 'Priority', team: 'BDRRM Officers', profile: 'Profile' };
 const navigation = [['map', 'Map'], ['reports', 'SITREPs'], ['priority', panelTitles.priority]];
+const closedSubmenus = { reports: false, priority: false };
 const priorityCategories = [
   { id: 'evacuation', label: 'Evacuation needed', empty: 'No evacuation requests in this time range.',
     select: (reports) => reports.filter(({ evacuationNeeded }) => evacuationNeeded) },
@@ -70,50 +72,6 @@ function ConnectionIndicator() {
   </span>;
 }
 
-function AccountMenu({ account, onNavigate, onSignOut }) {
-  const menu = useRef(null);
-  const trigger = useRef(null);
-  const actions = [
-    ['team', panelTitles.team, () => onNavigate('team')],
-    ['profile', 'Profile', () => onNavigate('profile')],
-    ['logout', 'Sign Out', onSignOut],
-  ];
-
-  useEffect(() => {
-    function dismiss(event) {
-      if (menu.current?.open && !menu.current.contains(event.target)) menu.current.open = false;
-    }
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, []);
-
-  return <details className="municipal-account-menu" ref={menu}
-    onBlur={(event) => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-    }}
-    onKeyDown={(event) => {
-      if (event.key === 'Escape' && menu.current.open) {
-        menu.current.open = false;
-        trigger.current.focus();
-      }
-    }}>
-    <summary className="municipal-account-trigger" ref={trigger} aria-label="Account options">
-      <AccountAvatar account={account} className="municipal-account-avatar" letters={2} />
-      <span className="municipal-account-identity"><strong>{account.fullName}</strong><small>{account.role}</small></span>
-    </summary>
-    <div className="municipal-account-actions">
-      {actions.map(([icon, label, action]) => <button key={icon} type="button" aria-label={label} title={label}
-        onClick={() => {
-          menu.current.open = false;
-          action();
-          trigger.current?.focus();
-        }}>
-        <Icon name={icon} /><span>{label}</span>
-      </button>)}
-    </div>
-  </details>;
-}
-
 function LocationCard({ report, onSelect }) {
   const { waterLevelCm } = report;
   const band = Number.isFinite(waterLevelCm) && waterLevelCm >= 0 ? depthBand(waterLevelCm) : undefined;
@@ -133,7 +91,7 @@ function PriorityReports({ reports, category, onSelect }) {
     {priorityCategories.filter(({ id }) => !category || category === id).map(({ id, label, empty, select }) => {
       const matches = select(reports);
       return <section key={id}>
-        {!category && <h3>{label} <span>{matches.length}</span></h3>}
+        {!category && <h3>{label} <span className="count-badge">{matches.length}</span></h3>}
         {matches.length ? matches.map((report) => <LocationCard key={report.id} report={report} onSelect={onSelect} />)
           : <p>{empty}</p>}
       </section>;
@@ -147,6 +105,7 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
   const mobile = useSyncExternalStore(subscribeToMobileHeader, isMobileHeader, () => false);
   const sidebarCollapsed = collapsed && !mobile;
   const mobileNavigation = useRef(null);
+  const signOutConfirmation = useRef(null);
   const contentArea = useRef(null);
   const reportDrag = useRef(null);
   const [reportHeight, setReportHeight] = useState(50);
@@ -156,7 +115,7 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
   const loadMapButton = useRef(null);
   const [search, setSearch] = useState('');
   const [barangay, setBarangay] = useState('');
-  const [openSubnav, setOpenSubnav] = useState({ reports: false, priority: false });
+  const [openSubnav, setOpenSubnav] = useState(closedSubmenus);
   const [collapsedSubnav, setCollapsedSubnav] = useState(null);
   const [priority, setPriority] = useState('');
   const [hours, setHours] = useState(0);
@@ -217,14 +176,13 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
     const open = sidebarCollapsed ? collapsedSubnav === section : openSubnav[section];
     const id = `municipal-${section}-subnav`;
     return {
-      expanded: sidebarCollapsed ? open : undefined,
-      controls: sidebarCollapsed ? id : undefined,
-      control: !sidebarCollapsed && <button type="button" className="municipal-subnav-toggle" aria-expanded={open} aria-controls={id}
-        aria-label={`${open ? 'Hide' : 'Show'} ${label}`}
-        onClick={() => {
-          if (!open && panel !== section) navigate(section);
-          setOpenSubnav((current) => ({ ...current, [section]: !current[section] }));
-        }}><Icon name="chevron" /></button>,
+      expanded: open,
+      controls: id,
+      onToggle: () => {
+        if (!open) navigate(section);
+        if (sidebarCollapsed) setCollapsedSubnav(open ? null : section);
+        else setOpenSubnav((current) => ({ ...(mobile ? current : closedSubmenus), [section]: !open }));
+      },
       content: <div id={id} className="municipal-workspace-subnav" role="group" aria-label={label} hidden={!open}>
         {content}
       </div>,
@@ -262,16 +220,13 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
     setReportHeight(clampReportHeight(adjustment[event.key]));
   }
 
-  const accountMenu = <AccountMenu account={account} onNavigate={navigate} onSignOut={onSignOut} />;
+  const accountMenu = <WorkspaceAccountMenu account={account} teamLabel={panelTitles.team} screen={panel} onNavigate={navigate}
+    onSignOut={() => signOutConfirmation.current.showModal()} />;
   const sidebar = <WorkspaceSidebar id="municipal-sidebar" account={account} avatarLetters={2} navigation={navigation} screen={panel}
       showNavigationTitles={!mobile}
       navigate={(nextPanel) => {
-        if (sidebarCollapsed && (nextPanel === 'reports' || nextPanel === 'priority')) {
-          setCollapsedSubnav((current) => current === nextPanel ? null : nextPanel);
-          if (panel !== nextPanel) navigate(nextPanel);
-          return;
-        }
         setCollapsedSubnav(null);
+        if (!mobile && !sidebarCollapsed) setOpenSubnav(closedSubmenus);
         navigate(nextPanel);
         mobileNavigation.current?.close();
       }} collapsed={sidebarCollapsed} showBrand={!mobile} onToggle={() => {
@@ -366,7 +321,7 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
         </header>
         {panel === 'priority' && !selected && <PriorityReports reports={visible} category={priority} onSelect={openReport} />}
         {panel === 'team' && <div className="municipal-panel-body"><OfficerTeam account={account} inlineAddButton={!mobile} /></div>}
-        {panel === 'profile' && <WorkspaceProfile account={account}
+        {panel === 'profile' && <WorkspaceProfile account={account} compact
           onAccountUpdated={onAccountUpdated} avatarLetters={2} assignmentLabel="Municipality" />}
         {selected && <div className="municipal-panel-body municipal-report-detail">
           <h3>{selected.location}</h3>
@@ -389,5 +344,6 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
         </div>}
       </aside>}
     </main>
+    <SignOutDialog dialogRef={signOutConfirmation} onSignOut={onSignOut} />
   </div>;
 }

@@ -24,8 +24,8 @@ export function RecentReports({ reports, onSelect, showReporter = false }) {
   </ul>;
 }
 
-export function ReportHistoryCard({ report, onSelect, showReporter = false }) {
-  return <button className="reporter-history-row" type="button" onClick={onSelect}>
+export function ReportHistoryCard({ report, onSelect, showReporter = false, current = false }) {
+  return <button className="reporter-history-row" type="button" aria-current={current || undefined} onClick={onSelect}>
     <span className="reporter-history-location"><Icon name="pin" /><strong>{report.location}</strong></span>
     <span className="reporter-history-level">{report.waterLevel}</span>
     <span className="reporter-history-date">{report.dateLabel}{showReporter && ` · ${report.reporter.fullName}`}</span>

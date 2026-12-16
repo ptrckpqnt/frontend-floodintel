@@ -66,12 +66,13 @@ export default function WorkspaceSidebar({ account, avatarLetters, navigation, s
           const item = <button key={id} type="button" className={`reporter-nav-${id}`}
             title={showNavigationTitles ? label : undefined}
             aria-expanded={submenu?.expanded} aria-controls={submenu?.controls}
-            aria-current={screen === id ? 'page' : undefined} onClick={() => navigate(id)}>
+            aria-current={screen === id ? 'page' : undefined} onClick={submenu?.onToggle ?? (() => navigate(id))}>
             <span className="reporter-nav-icon"><Icon name={id} />{id === 'submit' && mobileSubmitLabel && <Icon name="camera" />}</span>
             <span className="reporter-nav-label">{id === 'submit' ? mobileSubmitLabel : label}</span>
+            {submenu && !collapsed && <span className="reporter-nav-chevron" aria-hidden="true"><Icon name="chevron" /></span>}
           </button>;
           return submenu ? <div className="reporter-nav-section" key={id}>
-            <div className="reporter-nav-row">{item}{submenu.control}</div>
+            {item}
             {submenu.content}
           </div> : item;
         })}

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Icon } from '../../components/WorkspaceSidebar';
 import { summarizeReports } from './sitRepSummary';
+import useInboxScrollbar from './useInboxScrollbar';
+import useOfficerDesktop from './useOfficerDesktop';
 import './sit-reps.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-PH', {
@@ -19,31 +21,77 @@ function SitRepHeader({ title, subtitle, onBack, onCreate }) {
   </header>;
 }
 
-export function SitRepList({ sitReps, barangay, onCreate, message }) {
-  return <>
-    <SitRepHeader title="Situation Reports" subtitle={`SitReps endorsed to MDRRMO · Brgy. ${barangay}`} onCreate={onCreate} />
-    <div className="reporter-home-body">
-      {message && <p className="sitrep-message" role="status">{message}</p>}
-      {sitReps.length ? <div className="sitrep-list">
-        {sitReps.map((report) => <article className="reporter-card sitrep-card" key={report.id}>
-          <div className="reporter-card-heading">
-            <h2>SitRep #{report.reference}</h2><span className="reporter-status" data-tone="sent">Endorsed</span>
-          </div>
-          <p className="sitrep-meta"><Icon name="calendar" /> {dateFormat.format(report.createdAt)}</p>
-          <dl className="sitrep-metrics">
-            <div><dt>Reports</dt><dd>{report.reportCount}</dd></div>
-            <div><dt>Families</dt><dd>{report.families}</dd></div>
-            <div><dt>Status</dt><dd>Sent</dd></div>
-          </dl>
-          <p className="sitrep-meta"><Icon name="inbox" /> Worst level <strong>{report.worstLevel}</strong></p>
-          {report.evacuationNeeded && <p className="sitrep-meta sitrep-flag"><Icon name="alert" /> Evacuation needed</p>}
-          {report.evacuationStatus && <p className="sitrep-meta">Evacuation status <strong>{report.evacuationStatus}</strong></p>}
-          <div className="sitrep-narrative"><small>Officer’s Narrative</small><div>{report.narrative}</div></div>
-          <p className="sitrep-meta sitrep-byline"><Icon name="pin" /> Brgy. {report.barangay} · {report.author}</p>
-        </article>)}
-      </div> : <p>No endorsed situation reports yet.</p>}
+function SitRepDetails({ report, desktop = false, includedReports = [] }) {
+  const scrollbar = useInboxScrollbar(desktop);
+
+  return <article className={desktop ? 'officer-review-panel sitrep-detail-panel' : 'reporter-card sitrep-card'}
+    id={desktop ? 'sitrep-detail-panel' : undefined} aria-labelledby={desktop ? 'sitrep-detail-title' : undefined}>
+    <header className={desktop ? 'reporter-history-header officer-review-header' : 'reporter-card-heading'}>
+      <h2 id={desktop ? 'sitrep-detail-title' : undefined}>SitRep #{report.reference}</h2>
+      <span className="reporter-status" data-tone="sent">Endorsed</span>
+    </header>
+    <div className={desktop ? 'officer-review-scroll officer-scrollbar sitrep-card sitrep-detail-content' : undefined} {...scrollbar}>
+      <p className="sitrep-meta"><Icon name="calendar" /> {dateFormat.format(report.createdAt)}</p>
+      <dl className="sitrep-metrics">
+        <div><dt>Reports</dt><dd>{report.reportCount}</dd></div>
+        <div><dt>{desktop ? 'Affected families' : 'Families'}</dt><dd>{report.families}</dd></div>
+        {desktop ? <div><dt>Worst flood level</dt><dd>{report.worstLevel || 'Not recorded'}</dd></div>
+          : <div><dt>Status</dt><dd>Sent</dd></div>}
+      </dl>
+      {!desktop && <p className="sitrep-meta"><Icon name="inbox" /> Worst level <strong>{report.worstLevel}</strong></p>}
+      {report.evacuationNeeded && <p className="sitrep-meta sitrep-flag"><Icon name="alert" /> Evacuation needed</p>}
+      {report.evacuationStatus && <p className="sitrep-meta">Evacuation status <strong>{report.evacuationStatus}</strong></p>}
+      {desktop && report.vulnerableResidents && <p className="sitrep-meta sitrep-flag"><Icon name="alert" /> Vulnerable residents reported</p>}
+      <div className="sitrep-narrative"><small>Officer’s Narrative</small><div>{report.narrative}</div></div>
+      <p className="sitrep-meta sitrep-byline"><Icon name="pin" /> Brgy. {report.barangay} · {report.author}</p>
+      {includedReports.length > 0 && <section className="sitrep-included">
+        <h3>Included Flood Reports</h3>
+        <ul>
+          {includedReports.map((entry) => <li key={entry.id}>
+            <strong>{entry.location}</strong>
+            <small>{[entry.waterLevel, entry.reporter.fullName, entry.dateLabel].filter(Boolean).join(' · ')}</small>
+          </li>)}
+        </ul>
+      </section>}
     </div>
-  </>;
+  </article>;
+}
+
+export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
+  const desktop = useOfficerDesktop();
+  const scrollbar = useInboxScrollbar(desktop);
+  const [selectedId, setSelectedId] = useState(null);
+  const selected = sitReps.find(({ id }) => id === selectedId) ?? sitReps[0];
+
+  return <section className="officer-split-view" aria-label="Situation Reports">
+    <SitRepHeader title="Situation Reports" subtitle={`SitReps endorsed to MDRRMO · Brgy. ${barangay}`} onCreate={onCreate} />
+    {desktop && selected ? <div className="officer-split-body">
+      <div className="sitrep-list-scroll officer-scrollbar" {...scrollbar}>
+        {message && <p className="sitrep-message" role="status">{message}</p>}
+        <ul className="reporter-history-list sitrep-rows" aria-label="Endorsed situation reports">
+          {sitReps.map((report) => <li key={report.id}>
+            <button type="button" className="reporter-history-row sitrep-row" aria-controls="sitrep-detail-panel"
+              aria-current={report.id === selected.id || undefined} onClick={() => setSelectedId(report.id)}>
+              <span className="sitrep-row-text">
+                <strong>SitRep #{report.reference}</strong>
+                <small>{dateFormat.format(report.createdAt)}</small>
+                <small>{report.reportCount} {report.reportCount === 1 ? 'report' : 'reports'} · {report.families} affected {report.families === 1 ? 'family' : 'families'}</small>
+                {report.evacuationNeeded && <small className="sitrep-row-alert">Evacuation needed</small>}
+              </span>
+              <Icon name="chevron" />
+            </button>
+          </li>)}
+        </ul>
+      </div>
+      <SitRepDetails key={selected.id} report={selected} desktop
+        includedReports={reports.filter(({ id }) => selected.reportIds?.includes(id))} />
+    </div> : <div className="reporter-home-body">
+      {message && <p className="sitrep-message" role="status">{message}</p>}
+      {selected ? <div className="sitrep-list">
+        {sitReps.map((report) => <SitRepDetails key={report.id} report={report} />)}
+      </div> : <p>No endorsed situation reports yet.</p>}
+    </div>}
+  </section>;
 }
 
 export function NewSitRep({ reports, account, onBack, onEndorse }) {
