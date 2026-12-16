@@ -29,6 +29,17 @@
 .officer-team-layout .reporter-primary:hover { background: #0047ba; }
 
 .officer-team-layout .officer-team-form { border-color: #b3d6ff; }
+.officer-team-dialog {
+  width: min(calc(100% - 32px), 460px);
+  max-height: calc(100dvh / var(--reporter-desktop-scale, 1) - 32px);
+  padding: 0;
+  border: 1px solid var(--reporter-border);
+  border-radius: 12px;
+  color: inherit;
+  background: white;
+}
+.officer-team-dialog::backdrop { background: #10182766; }
+.officer-team-dialog .officer-team-form { border: 0; border-radius: 0; }
 .officer-team-form fieldset { gap: 10px; }
 .officer-team-form label { margin: 0; color: #101827; font-size: .84rem; }
 .officer-team-form input:not([type="checkbox"]) {
@@ -47,7 +58,6 @@
 .officer-team-form-actions button[type="button"] { border-color: var(--reporter-border); background: white; color: #101827; }
 .officer-team-form-actions button[type="button"]:hover { background: #edf5ff; }
 
-.officer-team-roster h2 span { padding: 1px 7px; border-radius: 7px; background: #e0eeff; color: #0848b5; font-size: .75rem; }
 .officer-team-members { gap: 8px; }
 .officer-team-member { min-width: 0; border: 1px solid var(--reporter-border); border-radius: 9px; }
 .officer-team-member[open] { border-color: #6ea8ff; }

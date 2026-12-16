@@ -1,12 +1,16 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap") screen and (min-width: 900px);
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
 :root {
   --focus-blue: #005cf5;
   --focus-halo: #005cf51a;
+  --floodintel-font: Poppins, Arial, "Segoe UI", sans-serif;
   font: 16px/1.5 system-ui, sans-serif;
   color: #173534;
   background: #edf4f2;
   font-synthesis: none;
+}
+@media (width < 900px) {
+  :root { font-family: var(--floodintel-font); }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -62,6 +66,7 @@ body { margin: 0; }
   }
 }
 .section-label { margin: 0; color: #346663; font-weight: 650; }
+.count-badge { flex: none; padding: 1px 7px; border-radius: 7px; background: #e0eeff; color: #0848b5; font-size: .75rem; font-weight: 600; }
 h1 { font-size: clamp(2rem, 5vw, 2.7rem); line-height: 1.15; margin: 6px 0 10px; }
 .intro { margin: 0 0 24px; color: #365651; }
 .panel {
@@ -116,6 +121,7 @@ button {
 }
 button:disabled { opacity: .65; cursor: default; }
 button.secondary { background: #e6f1ee; color: #184941; border-color: #a0bcb5; }
+dialog::backdrop { background: rgb(8 15 26 / 80%); }
 :focus-visible { outline: 3px solid var(--focus-blue); outline-offset: 3px; }
 :is(input, select, textarea):focus,
 .field-focus-group:focus-within {

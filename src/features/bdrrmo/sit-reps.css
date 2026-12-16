@@ -70,7 +70,37 @@
 .sitrep-message { margin-top: 0; }
 
 @media (min-width: 900px) {
-  .sitrep-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sitrep-list-scroll { overflow: auto; padding: 4px; }
+  .sitrep-rows.reporter-history-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sitrep-row.reporter-history-row {
+    grid-template-areas: none;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .sitrep-row[aria-current] { border-color: #6097e7; background: #eaf2ff; }
+  .sitrep-row-text { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+  .sitrep-row-text small { color: #536479; }
+  .sitrep-row-text .sitrep-row-alert { color: #854600; }
+  .sitrep-row > svg { width: 15px; height: 15px; color: #536479; }
+
+  .sitrep-detail-content {
+    padding: 24px 8px 16px;
+    padding-block-start: calc(8px + (100cqw - 100%) / 2);
+  }
+  .sitrep-detail-content > .sitrep-meta:first-child { margin-top: 0; }
+  .sitrep-detail-content .sitrep-metrics > div,
+  .sitrep-detail-content .sitrep-narrative,
+  .sitrep-included {
+    border: 1px solid var(--reporter-border);
+    background: white;
+  }
+  .sitrep-included { margin-top: 16px; padding: 12px; border-radius: 8px; }
+  .sitrep-included h3 { margin: 0; font-size: .9rem; }
+  .sitrep-included ul { margin: 0; padding: 0; list-style: none; }
+  .sitrep-included li { display: grid; gap: 3px; padding-top: 8px; font-size: .84rem; }
+  .sitrep-included li + li { margin-top: 8px; border-top: 1px solid var(--reporter-border); }
+  .sitrep-included small { color: #536479; }
+
   .sitrep-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

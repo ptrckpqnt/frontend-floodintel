@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
 import AccountAvatar from './AccountAvatar';
 import EditAccountProfile from './EditAccountProfile';
+import SignOutDialog from './SignOutDialog';
 import { Icon } from './WorkspaceSidebar';
 
-export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', connection, readOnly = false }) {
+export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false, connection, readOnly = false }) {
   const confirmation = useRef(null);
-  const cancel = useRef(null);
   const editDialog = useRef(null);
   const [editVersion, setEditVersion] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -21,12 +21,7 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
     setSaved(true);
   }
 
-  function confirmSignOut() {
-    confirmation.current.showModal();
-    cancel.current.focus();
-  }
-
-  return <section className="reporter-inner reporter-profile" aria-label={`${account.role} profile`}>
+  return <section className={`reporter-inner reporter-profile${compact ? ' workspace-profile-compact' : ''}`} aria-label={`${account.role} profile`}>
     <div className="reporter-profile-identity">
       <div className="reporter-profile-heading">
         <AccountAvatar account={account} className="reporter-profile-avatar" letters={avatarLetters} />
@@ -35,7 +30,7 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
       </div>
       <div className="reporter-profile-actions">
         {!readOnly && <button className="secondary reporter-edit-profile-button" type="button" onClick={openEditor}>Edit Profile</button>}
-        {onSignOut && <button className="reporter-profile-logout" type="button" onClick={confirmSignOut}>Log Out</button>}
+        {onSignOut && <button className="reporter-profile-logout" type="button" onClick={() => confirmation.current.showModal()}>Log Out</button>}
       </div>
     </div>
     {saved && <p className="reporter-profile-saved" role="status">Profile updated.</p>}
@@ -53,13 +48,7 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
         <div><Icon name="mail" /><div><dt>Registered Email</dt><dd>{account.email}</dd></div></div>
       </dl>
     </section>
-    {onSignOut && <dialog ref={confirmation} className="reporter-logout-dialog"
-      aria-labelledby="reporter-logout-title" aria-describedby="reporter-logout-description">
-      <h2 id="reporter-logout-title">Are you sure you want to sign out?</h2>
-      <p id="reporter-logout-description">You will need to sign in again to access your workspace.</p>
-      <button type="button" className="reporter-profile-logout" onClick={onSignOut}>Sign Out</button>
-      <button ref={cancel} className="reporter-logout-cancel" type="button" onClick={() => confirmation.current.close()}>Cancel</button>
-    </dialog>}
+    {onSignOut && <SignOutDialog dialogRef={confirmation} onSignOut={onSignOut} />}
     {!readOnly && <dialog ref={editDialog} className="reporter-edit-dialog" aria-labelledby="reporter-edit-title"
       onClose={() => setEditVersion((previous) => previous + 1)}>
       <EditAccountProfile key={editVersion} account={account} onSaved={saveProfile}

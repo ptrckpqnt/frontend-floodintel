@@ -1,0 +1,41 @@
+.workspace-account-menu { position: relative; }
+.workspace-account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.workspace-account-trigger::-webkit-details-marker { display: none; }
+.workspace-account-avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: .82rem; font-weight: 750; }
+.workspace-account-identity { display: none; font-size: .8rem; overflow-wrap: anywhere; }
+.workspace-account-identity small { display: block; color: #536479; }
+.workspace-account-chevron { display: grid; flex: none; margin-inline-start: auto; }
+.workspace-account-chevron svg { width: 15px; height: 15px; transform: rotate(90deg); }
+.workspace-account-menu[open] .workspace-account-chevron svg { transform: rotate(-90deg); }
+.workspace-account-actions {
+  position: absolute;
+  z-index: 10;
+  inset: calc(100% + 5px) 0 auto auto;
+  display: grid;
+  gap: 2px;
+  min-width: 132px;
+  padding: 4px;
+  border: 1px solid var(--reporter-border);
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 6px 18px #0a111b25;
+}
+.workspace-account-actions button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; background: transparent; color: #163962; text-align: left; font-size: .8rem; }
+.workspace-account-actions button svg { width: 18px; height: 18px; }
+.workspace-account-trigger:hover, .workspace-account-actions button:hover { background: #eaf2ff; }
+
+@media (min-width: 900px) {
+  .reporter-sidebar .workspace-account-menu { margin-top: auto; padding: 8px 0; border-top: 1px solid var(--reporter-border); }
+  .reporter-sidebar .workspace-account-identity { display: block; }
+  .reporter-sidebar .workspace-account-chevron svg { transform: rotate(-90deg); }
+  .reporter-sidebar .workspace-account-menu[open] .workspace-account-chevron svg { transform: rotate(90deg); }
+  .reporter-sidebar .workspace-account-actions { inset: auto 0 calc(100% + 5px) 0; }
+}

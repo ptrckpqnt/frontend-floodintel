@@ -47,6 +47,15 @@
 
 @media (min-width: 900px) {
   .officer-dashboard-columns { grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr); align-items: start; }
+  .officer-profile-screen { --workspace-profile-padding: var(--reporter-page-gutter); }
+  .officer-profile-screen .officer-profile-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .officer-profile-header h1 { margin: 0; }
+  .officer-profile-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: #536479; }
+  .officer-profile-close svg { width: 18px; height: 18px; }
+  .officer-profile-close:hover { background: #eaf2ff; color: #0848b5; }
 }
 
 .officer-dashboard-columns .reporter-report-list { grid-template-columns: minmax(0, 1fr); }
@@ -57,7 +66,41 @@
   z-index: 2;
 }
 
+.officer-review-empty { display: none; }
 
+.officer-inbox .officer-inbox-controls {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 4px;
+  font-size: .88rem;
+}
+.officer-inbox-controls .reporter-history-search {
+  grid-column: 1 / -1;
+  font-size: inherit;
+}
+.officer-inbox-controls select { padding-inline-end: 24px; background-position: right 6px center; }
+
+@media (width < 900px) {
+  .officer-inbox-reviewing > .officer-inbox-header,
+  .officer-inbox-reviewing .officer-inbox-list-pane { display: none; }
+  .officer-inbox .officer-inbox-controls { padding: 16px 16px 0; }
+}
+
+.officer-review-heading { min-width: 0; }
+.officer-review-panel { background: #f6f7f9; }
+.officer-review-panel .reporter-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.officer-review-panel .reporter-detail-card :is(h2, .reporter-card-heading) {
+  padding: 0;
+  border: 0;
+}
+.officer-review-panel .reporter-flood-values { grid-template-columns: minmax(0, 1fr); }
+.officer-review-panel .reporter-flood-values > :last-child { padding: 0; border: 0; }
+.officer-review-actions { display: grid; gap: 14px; }
+.officer-review-panel .officer-review-actions { padding-top: 0; }
+.officer-review-note > p { margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .officer-review-header {
   position: sticky;
   top: 0;
@@ -67,10 +110,10 @@
   align-items: center;
   gap: 12px;
 }
-.officer-review-header h1 { margin: 0; font-size: 1.15rem; }
+.officer-review-header h2 { margin: 0; font-size: 1.15rem; }
 .officer-review-back { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; }
 .officer-review-back:hover { background: #eaf2ff; }
-.officer-decision { margin-top: 14px; }
+.officer-decision { margin: 0; }
 .officer-decision > p { margin: 5px 0 15px; }
 .officer-decision label { font-size: .85rem; }
 .officer-decision label small { color: #536479; font-weight: 400; }
@@ -83,3 +126,113 @@
 .officer-return:hover { background: #fff1f1; }
 .officer-accept { background: #087b40; }
 .officer-accept:hover { background: #066331; }
+
+@media (min-width: 900px) {
+  .officer-workspace .officer-split-main { padding-bottom: 0; }
+  .officer-split-view {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100dvh / var(--reporter-desktop-scale));
+  }
+  .officer-split-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+    padding: var(--reporter-page-gutter);
+  }
+  .officer-inbox-list-pane {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    min-height: 0;
+  }
+  .officer-inbox .reporter-history-results {
+    overflow: auto;
+    padding: 4px;
+  }
+  .officer-inbox .reporter-history-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .officer-inbox .reporter-history-row {
+    grid-template-areas: "location arrow" "level status" "date date";
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .officer-inbox .reporter-history-row .reporter-status { margin-top: 0; }
+  .officer-inbox .reporter-history-row[aria-current] {
+    border-color: #6097e7;
+    background: #eaf2ff;
+  }
+
+  .officer-review-panel, .officer-review-empty {
+    min-width: 0;
+    border: 1px solid var(--reporter-border);
+    border-radius: 12px;
+  }
+  .officer-review-empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    padding: 16px;
+    background: white;
+    color: #536479;
+    text-align: center;
+  }
+  .officer-review-empty svg { width: 27px; height: 27px; color: var(--reporter-blue); }
+  .officer-review-empty p { margin: 0; font-size: .88rem; }
+  .officer-review-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .officer-review-scroll {
+    margin-inline: 4px;
+    margin-block-end: 4px;
+    overflow: auto;
+    scrollbar-gutter: stable both-edges;
+  }
+  .officer-review-panel .officer-review-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 12px 16px;
+  }
+  .officer-review-panel .reporter-detail-content {
+    padding: 24px 8px 16px;
+    /* Half the width difference is the inset from each scrollbar gutter and margin. */
+    padding-block-start: calc(8px + (100cqw - 100%) / 2);
+  }
+  .officer-review-panel .reporter-home-body { padding: 0 8px 16px; }
+}
+
+@media (min-width: 900px) and (forced-colors: none) {
+  .officer-scrollbar:not([data-scrollbar-active]) {
+    --officer-scrollbar-thumb: transparent;
+  }
+  .officer-scrollbar::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+  }
+  .officer-scrollbar::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--officer-scrollbar-thumb, #8794a6) padding-box;
+  }
+  .officer-scrollbar::-webkit-scrollbar-thumb:hover,
+  .officer-scrollbar::-webkit-scrollbar-thumb:active {
+    background-color: #8794a6;
+  }
+  .officer-scrollbar::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .officer-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: var(--officer-scrollbar-thumb, #8794a6) transparent;
+    }
+  }
+}
