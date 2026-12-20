@@ -41,6 +41,11 @@
 .officer-team-dialog::backdrop { background: #10182766; }
 .officer-team-dialog .officer-team-form { border: 0; border-radius: 0; }
 .officer-team-form fieldset { gap: 10px; }
+.officer-workspace:has(.officer-team-form.profile-edit-page) .reporter-main {
+  > header, > .queue-sync-notice { display: none; }
+  > .reporter-home-body { padding: 0; }
+}
+.officer-team-form .profile-edit-fields > p { margin: 0; color: #536479; font-size: .88rem; }
 .officer-team-form label { margin: 0; color: #101827; font-size: .84rem; }
 .officer-team-form input:not([type="checkbox"]) {
   margin-top: 4px;

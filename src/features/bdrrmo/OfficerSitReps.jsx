@@ -9,7 +9,7 @@ const dateFormat = new Intl.DateTimeFormat('en-PH', {
   dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Manila',
 });
 
-function SitRepHeader({ title, subtitle, onBack, onCreate }) {
+function SitRepHeader({ title, subtitle, onBack, children }) {
   return <header className="reporter-history-header sitrep-header">
     <div className="sitrep-heading">
       {onBack && <button type="button" className="reporter-text-button officer-review-back" aria-label="Back to Situation Reports" onClick={onBack}>
@@ -20,7 +20,7 @@ function SitRepHeader({ title, subtitle, onBack, onCreate }) {
         <p>{subtitle}</p>
       </div>
     </div>
-    {onCreate && <button type="button" className="reporter-primary" onClick={onCreate}><Icon name="submit" /> Create New SitRep</button>}
+    {children}
   </header>;
 }
 
@@ -65,10 +65,13 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
   const scrollbar = useInboxScrollbar(desktop);
   const [selectedId, setSelectedId] = useState(null);
   const selected = sitReps.find(({ id }) => id === selectedId) ?? sitReps[0];
+  const createButton = <button type="button" className="reporter-primary sitrep-create" onClick={onCreate}>
+    <Icon name="submit" /> Create New SitRep
+  </button>;
 
   return <section className="officer-split-view" aria-label="Situation Reports">
     <SitRepHeader title="Situation Reports" subtitle={`Queued and endorsed SitReps · Brgy. ${barangay}`}
-      onCreate={onCreate} />
+    >{desktop && createButton}</SitRepHeader>
     {desktop && selected ? <div className="officer-split-body">
       <div className="sitrep-list-scroll officer-scrollbar" {...scrollbar}>
         {message && <p className="sitrep-message" role="status">{message}</p>}
@@ -91,6 +94,7 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
       <SitRepDetails key={selected.id} report={selected} desktop
         includedReports={reports.filter(({ id }) => selected.reportIds?.includes(id))} />
     </div> : <div className="reporter-home-body">
+      {!desktop && createButton}
       {message && <p className="sitrep-message" role="status">{message}</p>}
       {selected ? <div className="sitrep-list">
         {sitReps.map((report) => <SitRepDetails key={report.id} report={report} />)}

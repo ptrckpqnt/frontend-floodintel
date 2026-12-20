@@ -15,11 +15,16 @@ import { endorseQueuedSitReps } from '../flood-reports/reportStore';
 import useQueueSync from '../flood-reports/useQueueSync';
 import QueueSyncNotice from '../flood-reports/QueueSyncNotice';
 import useOfficerDesktop from './useOfficerDesktop';
+import useThemeColor from '../../useThemeColor';
 import './officer.css';
 
 const desktopNavigation = [['home', 'Home'], ['inbox', 'Inbox'], ['reports', 'SitReps']];
 const mobileNavigation = [...desktopNavigation, ['team', 'Team'], ['profile', 'Profile']];
-function Dashboard({ reports, sentCount, onInbox, onSelect, onNewSitRep }) {
+function Dashboard({ reports, sentCount, onInbox, onSelect, onNewSitRep, desktop }) {
+  const actions = <>
+    <button type="button" className="reporter-primary officer-inbox-action" onClick={() => onInbox(false)}><Icon name="inbox" /> Review Inbox</button>
+    <button type="button" className="reporter-primary" onClick={onNewSitRep}><Icon name="reports" /> New SitRep</button>
+  </>;
   const pendingCount = reports.filter((report) => report.status === 'Awaiting Review').length;
   const stats = [
     ['waiting', 'waiting', 'Pending Review', pendingCount],
@@ -41,6 +46,7 @@ function Dashboard({ reports, sentCount, onInbox, onSelect, onNewSitRep }) {
       </div>)}
     </dl>
     <div className="officer-dashboard-columns">
+      {!desktop && <div className="officer-actions">{actions}</div>}
       <section className="reporter-card">
         <div className="reporter-card-heading">
           <h2>Incoming Reports</h2>
@@ -50,8 +56,7 @@ function Dashboard({ reports, sentCount, onInbox, onSelect, onNewSitRep }) {
         <RecentReports reports={reports.slice(0, 5)} onSelect={onSelect} showReporter />
       </section>
       <div className="officer-actions">
-        <button type="button" className="reporter-primary officer-inbox-action" onClick={() => onInbox(false)}><Icon name="inbox" /> Review Inbox</button>
-        <button type="button" className="reporter-primary" onClick={onNewSitRep}><Icon name="reports" /> New SitRep</button>
+        {desktop && actions}
         <section className="reporter-hotline">
           <Icon name="alert" />
           <div><h2>MDRRMO Command Center</h2><p>Direct line <MdrrmoHotlineLink /></p></div>
@@ -67,6 +72,7 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
   const reports = board.reports.filter((report) => report.status !== pendingSync && report.reporter.barangay === account.barangay);
   const sitReps = board.sitReps.filter((entry) => entry.barangay === account.barangay);
   const [screen, setScreen] = useState('home');
+  useThemeColor(desktop || screen === 'profile' ? null : screen === 'home' ? '#0644ba' : '#ffffff');
   const [inboxStatus, setInboxStatus] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -151,7 +157,7 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
   const splitView = screen === 'inbox' || (screen === 'reports' && !editingDraft);
   const accountMenu = desktop && <WorkspaceAccountMenu account={account} teamLabel="Team" screen={screen} onNavigate={navigate}
     onSignOut={() => signOutConfirmation.current.showModal()} />;
-  return <div className="reporter-workspace officer-workspace">
+  return <div className={`reporter-workspace officer-workspace${!desktop && screen === 'profile' ? ' mobile-profile' : ''}`}>
     <WorkspaceSidebar account={account} avatarLetters={2} navigation={desktop ? desktopNavigation : mobileNavigation}
       screen={screen} navigate={navigate} accountMenu={accountMenu} />
     <main className={splitView ? 'reporter-main officer-split-main' : 'reporter-main'}>
@@ -165,7 +171,7 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
             <Icon name="close" />
           </button>
         </header>}
-        <WorkspaceProfile account={account} compact={desktop} onSignOut={desktop ? undefined : onSignOut}
+        <WorkspaceProfile account={account} compact={desktop} mobileReporter={!desktop} onSignOut={desktop ? undefined : onSignOut}
           onAccountUpdated={onAccountUpdated} avatarLetters={2} />
       </div>}
       {screen === 'reports' && (editingDraft
@@ -174,12 +180,15 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
         : <SitRepList sitReps={sitReps} reports={reports} barangay={account.barangay} onCreate={newSitRep}
           message={endorsementMessage} />)}
       {(screen === 'home' || screen === 'team') && <>
-        <WorkspaceHeader account={account} title={screen === 'team' ? 'Manage Team' : undefined}
-          subtitle={screen === 'team' ? 'Field reporters' : undefined} />
+        {screen === 'team' && !desktop ? <header className="reporter-history-header officer-inbox-header">
+          <h1>Manage Team</h1>
+          <p>Field reporters · Brgy. {account.barangay}</p>
+        </header> : <WorkspaceHeader account={account} title={screen === 'team' ? 'Manage Team' : undefined}
+          subtitle={screen === 'team' ? 'Field reporters' : undefined} />}
         <div className="reporter-home-body">
-          {screen === 'home' && <Dashboard reports={reports} sentCount={sitReps.length - queuedCount}
+          {screen === 'home' && <Dashboard desktop={desktop} reports={reports} sentCount={sitReps.length - queuedCount}
             onInbox={openInbox} onSelect={openReport} onNewSitRep={newSitRep} />}
-          {screen === 'team' && <OfficerTeam account={account} />}
+          {screen === 'team' && <OfficerTeam account={account} mobilePage={!desktop} />}
         </div>
       </>}
     </main>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import useDesktop from '../bdrrmo/useOfficerDesktop';
+import useThemeColor from '../../useThemeColor';
 import useInboxScrollbar from '../bdrrmo/useInboxScrollbar';
 import '../bdrrmo/officer.css';
 import WorkspaceSidebar, { Icon } from '../../components/WorkspaceSidebar';
@@ -175,6 +176,7 @@ function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, report
 export default function ReporterWorkspace({ onSignOut, renderReportForm, reporter, onReporterUpdated, reports, onSubmitReport, online, queueSync }) {
   const [screen, setScreen] = useState('home');
   const desktop = useDesktop();
+  useThemeColor(desktop || screen === 'profile' ? null : screen === 'home' ? '#0644ba' : '#ffffff');
   const [selectedReport, setSelectedReport] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [photoError, setPhotoError] = useState('');

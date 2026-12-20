@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
 import AccountAvatar from './AccountAvatar';
+import useThemeColor from '../useThemeColor';
 import EditAccountProfile from './EditAccountProfile';
 import SignOutDialog from './SignOutDialog';
 import { Icon } from './WorkspaceSidebar';
 
 export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false, readOnly = false, fieldReporter = false, mobileReporter = false }) {
   const [editingPage, setEditingPage] = useState(false);
+  useThemeColor(mobileReporter ? (editingPage ? '#ffffff' : '#0644ba') : null);
   const editButton = useRef(null);
   const confirmation = useRef(null);
   const editDialog = useRef(null);
