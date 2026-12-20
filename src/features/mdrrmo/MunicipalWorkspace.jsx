@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import WorkspaceSidebar, { Icon, WorkspaceBrand } from '../../components/WorkspaceSidebar';
-import ConnectionIndicator from '../../components/ConnectionIndicator';
 import SignOutDialog from '../../components/SignOutDialog';
 import WorkspaceAccountMenu from '../../components/WorkspaceAccountMenu';
 import WorkspaceProfile from '../../components/WorkspaceProfile';
@@ -207,10 +206,6 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
 
   const accountMenu = <WorkspaceAccountMenu account={account} teamLabel={panelTitles.team} screen={panel} onNavigate={navigate}
     onSignOut={() => signOutConfirmation.current.showModal()} />;
-  const connection = <ConnectionIndicator offlineHelp={<>
-    <p>You can browse saved situation reports, report details, and Priority while offline.</p>
-    <p>Reports refresh automatically when you reconnect. The live map and account changes require a connection.</p>
-  </>} />;
   const sidebar = <WorkspaceSidebar id="municipal-sidebar" account={account} avatarLetters={2} navigation={navigation} screen={panel}
       showNavigationTitles={!mobile}
       navigate={(nextPanel) => {
@@ -244,7 +239,6 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
         <span>{clockDate.format(now)}</span>
       </time>}
       <div className="municipal-header-actions">
-        {mobile && connection}
         <button type="button" className="municipal-theme-toggle" onClick={toggleTheme}
         aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
@@ -254,7 +248,7 @@ export default function MunicipalWorkspace({ account, reports, onSignOut, onAcco
             : <path d="M20.8 15.2A8.9 8.9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z" />}
         </svg>
         </button>
-        {mobile ? accountMenu : connection}
+        {mobile && accountMenu}
       </div>
     </header>
     {mobile && <dialog id="municipal-mobile-navigation" className="municipal-mobile-navigation" ref={mobileNavigation}

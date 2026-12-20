@@ -4,7 +4,7 @@ import EditAccountProfile from './EditAccountProfile';
 import SignOutDialog from './SignOutDialog';
 import { Icon } from './WorkspaceSidebar';
 
-export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false, connection, readOnly = false }) {
+export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated, avatarLetters, assignmentLabel = 'Barangay Assignment', compact = false, readOnly = false }) {
   const confirmation = useRef(null);
   const editDialog = useRef(null);
   const [editVersion, setEditVersion] = useState(0);
@@ -26,7 +26,6 @@ export default function WorkspaceProfile({ account, onSignOut, onAccountUpdated,
       <div className="reporter-profile-heading">
         <AccountAvatar account={account} className="reporter-profile-avatar" letters={avatarLetters} />
         <h1>{account.fullName}</h1>
-        {connection}
       </div>
       <div className="reporter-profile-actions">
         {!readOnly && <button className="secondary reporter-edit-profile-button" type="button" onClick={openEditor}>Edit Profile</button>}

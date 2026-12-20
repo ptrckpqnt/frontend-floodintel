@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import WorkspaceSidebar, { Icon } from '../../components/WorkspaceSidebar';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
-import ConnectionIndicator from '../../components/ConnectionIndicator';
 import WorkspaceProfile from '../../components/WorkspaceProfile';
 import MdrrmoHotlineLink from '../../components/MdrrmoHotlineLink';
 import ReportDetails from '../flood-reports/ReportDetails';
@@ -11,7 +10,7 @@ import { pendingSync, reportStatuses } from '../flood-reports/reportData';
 
 const navigation = [['home', 'Home'], ['reports', 'My Reports'], ['submit', 'Submit'], ['profile', 'Profile']];
 
-function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter, connection }) {
+function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const query = search.trim().toLowerCase();
@@ -30,7 +29,6 @@ function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter
         <div>
           <div className="workspace-title-row">
             <h1 id="report-history-title" tabIndex="-1">{selected ? 'Report Details' : 'Report History'}</h1>
-            {connection}
           </div>
           <p>{selected ? `Report ID: ${selected.id}` : 'View your submitted and offline reports'}</p>
         </div>
@@ -67,7 +65,7 @@ function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter
   </section>;
 }
 
-function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, reporter, connection }) {
+function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, reporter }) {
   const submittedReports = reports.filter(({ status }) => status !== pendingSync);
   const stats = [
     ['Total Submitted', submittedReports.length, 'reports'],
@@ -81,7 +79,7 @@ function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, report
     }).length, 'calendar'],
   ];
   return <>
-    <WorkspaceHeader account={reporter} connection={connection} />
+    <WorkspaceHeader account={reporter} />
     <div className="reporter-home-body">
       <dl className="reporter-stats">
         {stats.map(([label, value, icon]) => <div className={`reporter-stat reporter-stat-${icon}`} key={label}>
@@ -109,17 +107,12 @@ function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, report
   </>;
 }
 
-export default function ReporterWorkspace({ onSignOut, renderReportForm, reporter, onReporterUpdated, reports, onSubmitReport, online, pendingCount, queueSync }) {
+export default function ReporterWorkspace({ onSignOut, renderReportForm, reporter, onReporterUpdated, reports, onSubmitReport, online, queueSync }) {
   const [screen, setScreen] = useState('home');
   const [selectedReport, setSelectedReport] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [photoError, setPhotoError] = useState('');
   const photoPicker = useRef(null);
-  const connection = <ConnectionIndicator offlineHelp={<>
-    <p>You can view saved reports and save new reports with photos on this device. If GPS is unavailable, enter the general area.</p>
-    <p>Pending reports move to the demo inbox in this browser when you reconnect with FloodIntel open. Keep this browser’s site data until the queue clears.</p>
-    {pendingCount > 0 && <p role="status">{pendingCount} pending sync.</p>}
-  </>} />;
   const mobileCapture = typeof navigator !== 'undefined' && (
     navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -168,19 +161,19 @@ export default function ReporterWorkspace({ onSignOut, renderReportForm, reporte
     <main className="reporter-main">
       <QueueSyncNotice {...queueSync} />
       {screen === 'home' && <ReporterHome reports={reports} navigate={navigate} mobileCapture={mobileCapture}
-        onSelectReport={selectReport} reporter={reporter} connection={connection} />}
+        onSelectReport={selectReport} reporter={reporter} />}
       {screen === 'reports' && <ReportHistory reports={reports} onBack={() => navigate('home')}
         selected={reports.find(({ id }) => id === selectedReport?.id)} fromHome={selectedReport?.fromHome} onSelect={selectReport}
-        reporter={reporter} connection={connection} />}
+        reporter={reporter} />}
       {screen === 'submit' && renderReportForm({
-        onSubmitted: onSubmitReport, onBack: () => navigate('home'), photo, photoError, online, connection,
+        onSubmitted: onSubmitReport, onBack: () => navigate('home'), photo, photoError, online,
         isPendingReport: (id) => reports.find((report) => report.id === id)?.status === pendingSync,
         onViewReport: (id) => selectReport(reports.find((report) => report.id === id)),
         mobileCapture, onChoosePhoto: openPhotoPicker,
         onClearPhoto: () => { setPhoto(null); setPhotoError(''); },
       })}
       {screen === 'profile' && <WorkspaceProfile account={reporter} onSignOut={onSignOut} onAccountUpdated={onReporterUpdated}
-        connection={connection} />}
+        />}
     </main>
   </div>;
 }

@@ -71,7 +71,6 @@
   font-weight: 600;
 }
 .municipal-header-actions { display: flex; flex: none; align-items: center; gap: 12px; margin-inline-start: auto; }
-.municipal-header-actions .connection-indicator { padding-inline-start: 12px; border-inline-start: 1px solid var(--reporter-border); }
 .municipal-sidebar-toggle, .municipal-theme-toggle {
   display: grid;
   place-items: center;
@@ -301,7 +300,6 @@
   .municipal-header { gap: 8px; min-height: 52px; padding: 4px 10px; }
   .municipal-header .reporter-brand-logo { border: 1px solid #d2e5ff; border-radius: 8px; background: white; }
   .municipal-header-actions { gap: 8px; }
-  .municipal-header-actions .connection-indicator { padding: 0; border: 0; }
   .municipal-header .workspace-account-trigger { gap: 4px; padding: 0; }
   .municipal-header .municipal-theme-toggle { width: 32px; height: 32px; }
   .municipal-content-resizable {
@@ -424,8 +422,6 @@
 .municipal-workspace[data-theme="dark"] .reporter-profile-saved { color: #80e8b8; }
 .municipal-workspace[data-theme="dark"] .municipal-workspace-subnav button[aria-pressed="true"] { background: var(--municipal-highlight); color: var(--reporter-blue); }
 .municipal-sidebar-collapsed[data-theme="dark"] .municipal-workspace-subnav { background: var(--municipal-panel); }
-.municipal-workspace[data-theme="dark"] .connection-indicator { color: #ffca86; }
-.municipal-workspace[data-theme="dark"] .connection-indicator[data-online="true"] { color: #80e8b8; }
 .municipal-workspace[data-theme="dark"] .municipal-load-error { color: #ffaaa3; }
 .municipal-workspace[data-theme="dark"] .officer-team-layout :is(.officer-team-lead, .officer-team-details) {
   border-color: var(--reporter-border);

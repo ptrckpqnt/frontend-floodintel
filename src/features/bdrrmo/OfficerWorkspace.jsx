@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import WorkspaceSidebar, { Icon } from '../../components/WorkspaceSidebar';
 import WorkspaceAccountMenu from '../../components/WorkspaceAccountMenu';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
-import ConnectionIndicator from '../../components/ConnectionIndicator';
 import WorkspaceProfile from '../../components/WorkspaceProfile';
 import SignOutDialog from '../../components/SignOutDialog';
 import MdrrmoHotlineLink from '../../components/MdrrmoHotlineLink';
@@ -83,11 +82,6 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
   const endorsementMessage = lastEndorsement && (lastEndorsement.queued
     ? 'SitRep saved on this device. It will be endorsed when you reconnect.'
     : 'SitRep endorsed in this browser demo.');
-  const connection = <ConnectionIndicator offlineHelp={<>
-    <p>You can review saved reports and queue SitRep endorsements while offline.</p>
-    <p>Queued SitReps reach the MDRRMO demo in this browser when you reconnect with the BDRRMO workspace open. Keep this browser’s site data until the queue clears.</p>
-    {queuedCount > 0 && <p role="status">{queuedCount} pending sync.</p>}
-  </>} />;
 
   function selectReport(report) {
     setSelectedId(report?.id ?? null);
@@ -163,7 +157,7 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
     <main className={splitView ? 'reporter-main officer-split-main' : 'reporter-main'}>
       <QueueSyncNotice {...queueSync} />
       {screen === 'inbox' && <OfficerInbox reports={reports} account={account} status={inboxStatus}
-        onStatusChange={setInboxStatus} selected={selected} onSelect={selectReport} onDecision={recordDecision} connection={connection} />}
+        onStatusChange={setInboxStatus} selected={selected} onSelect={selectReport} onDecision={recordDecision} />}
       {screen === 'profile' && <div className="officer-profile-screen">
         {desktop && <header className="reporter-history-header officer-profile-header">
           <h1>Profile</h1>
@@ -172,16 +166,16 @@ export default function OfficerWorkspace({ account, onSignOut, onAccountUpdated,
           </button>
         </header>}
         <WorkspaceProfile account={account} compact={desktop} onSignOut={desktop ? undefined : onSignOut}
-          onAccountUpdated={onAccountUpdated} avatarLetters={2} connection={connection} />
+          onAccountUpdated={onAccountUpdated} avatarLetters={2} />
       </div>}
       {screen === 'reports' && (editingDraft
         ? <NewSitRep reports={reports.filter(({ status }) => status === 'Accepted')} account={account}
-          onBack={() => navigate('reports')} onEndorse={endorseSitRep} connection={connection} online={online} />
+          onBack={() => navigate('reports')} onEndorse={endorseSitRep} online={online} />
         : <SitRepList sitReps={sitReps} reports={reports} barangay={account.barangay} onCreate={newSitRep}
-          message={endorsementMessage} connection={connection} />)}
+          message={endorsementMessage} />)}
       {(screen === 'home' || screen === 'team') && <>
         <WorkspaceHeader account={account} title={screen === 'team' ? 'Manage Team' : undefined}
-          subtitle={screen === 'team' ? 'Field reporters' : undefined} connection={connection} />
+          subtitle={screen === 'team' ? 'Field reporters' : undefined} />
         <div className="reporter-home-body">
           {screen === 'home' && <Dashboard reports={reports} sentCount={sitReps.length - queuedCount}
             onInbox={openInbox} onSelect={openReport} onNewSitRep={newSitRep} />}

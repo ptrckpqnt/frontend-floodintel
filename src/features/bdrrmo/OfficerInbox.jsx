@@ -6,7 +6,7 @@ import OfficerReportReview from './OfficerReportReview';
 import useInboxScrollbar from './useInboxScrollbar';
 import useOfficerDesktop from './useOfficerDesktop';
 
-export default function OfficerInbox({ reports, account, status, onStatusChange, selected, onSelect, onDecision, connection }) {
+export default function OfficerInbox({ reports, account, status, onStatusChange, selected, onSelect, onDecision }) {
   const desktop = useOfficerDesktop();
   const listScrollbar = useInboxScrollbar(desktop);
   const [search, setSearch] = useState('');
@@ -56,7 +56,6 @@ export default function OfficerInbox({ reports, account, status, onStatusChange,
     <header className="reporter-history-header officer-inbox-header">
       <div className="workspace-title-row">
         <h1 id="officer-inbox-title">Barangay Inbox</h1>
-        {connection}
       </div>
       <p>Flood reports from Brgy. {account.barangay}</p>
     </header>
@@ -95,7 +94,7 @@ export default function OfficerInbox({ reports, account, status, onStatusChange,
         </div>
       </div>
       {review ? <OfficerReportReview key={review.id} report={review} onBack={desktop ? undefined : closeReview}
-        onDecision={onDecision} focusOnOpen={review.id === selected?.id} desktop={desktop} connection={desktop ? undefined : connection} />
+        onDecision={onDecision} focusOnOpen={review.id === selected?.id} desktop={desktop} />
         : <div className="officer-review-empty">
           <Icon name="reports" />
           <p>No reports to display.</p>

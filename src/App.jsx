@@ -80,7 +80,7 @@ export default function App() {
         ? <OfficerWorkspace key={account.id} account={account} onAccountUpdated={setAccount} onSignOut={handleSignOut}
           board={board} updateBoard={updateBoard} online={online} />
         : <ReporterWorkspace key={account.id} reporter={account} onReporterUpdated={setAccount} onSignOut={handleSignOut}
-          reports={reporterReports} online={online} pendingCount={pendingCount} queueSync={queueSync} onSubmitReport={saveReport}
+          reports={reporterReports} online={online} queueSync={queueSync} onSubmitReport={saveReport}
           renderReportForm={(props) => <FloodReportForm {...props} />} />}
     </>;
   }

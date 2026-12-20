@@ -21,7 +21,7 @@ function ReportField({ name, label, required, value, error, onChange, options, m
 
 const yesNo = [['No', 'No'], ['Yes', 'Yes']];
 
-export default function FloodReportForm({ onSubmitted, onViewReport, onBack, photo, photoError, mobileCapture, onChoosePhoto, onClearPhoto, online, connection, isPendingReport }) {
+export default function FloodReportForm({ onSubmitted, onViewReport, onBack, photo, photoError, mobileCapture, onChoosePhoto, onClearPhoto, online, isPendingReport }) {
   const [fields, setFields] = useState(initialFields);
   const [preview, setPreview] = useState('');
   const [location, setLocation] = useState(null);
@@ -162,7 +162,7 @@ export default function FloodReportForm({ onSubmitted, onViewReport, onBack, pho
         <span className="reporter-back-icon" aria-hidden="true" />
       </button>
       <div className="flood-report-heading">
-        <div className="workspace-title-row"><h1>Submit Flood Report</h1>{connection}</div>
+        <div className="workspace-title-row"><h1>Submit Flood Report</h1></div>
         <p>{needsFirstPhoto ? 'Take a photo to continue' : photo ? 'Photo attached — fill in the details' : 'Add a photo and describe the flooding'}</p>
       </div>
     </header>
