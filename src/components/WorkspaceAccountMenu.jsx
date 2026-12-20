@@ -7,7 +7,7 @@ export default function WorkspaceAccountMenu({ account, teamLabel, screen, onNav
   const menu = useRef(null);
   const trigger = useRef(null);
   const actions = [
-    ['team', teamLabel, () => onNavigate('team')],
+    ...(teamLabel ? [['team', teamLabel, () => onNavigate('team')]] : []),
     ['profile', 'Profile', () => onNavigate('profile')],
     ['logout', 'Sign Out', onSignOut],
   ];

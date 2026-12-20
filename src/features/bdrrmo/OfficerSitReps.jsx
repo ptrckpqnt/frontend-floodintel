@@ -9,14 +9,14 @@ const dateFormat = new Intl.DateTimeFormat('en-PH', {
   dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Manila',
 });
 
-function SitRepHeader({ title, subtitle, onBack, onCreate, connection }) {
+function SitRepHeader({ title, subtitle, onBack, onCreate }) {
   return <header className="reporter-history-header sitrep-header">
     <div className="sitrep-heading">
       {onBack && <button type="button" className="reporter-text-button officer-review-back" aria-label="Back to Situation Reports" onClick={onBack}>
         <span className="reporter-back-icon" aria-hidden="true" />
       </button>}
       <div className="sitrep-title">
-        <div className="workspace-title-row"><h1>{title}</h1>{connection}</div>
+        <div className="workspace-title-row"><h1>{title}</h1></div>
         <p>{subtitle}</p>
       </div>
     </div>
@@ -60,7 +60,7 @@ function SitRepDetails({ report, desktop = false, includedReports = [] }) {
   </article>;
 }
 
-export function SitRepList({ sitReps, reports, barangay, onCreate, message, connection }) {
+export function SitRepList({ sitReps, reports, barangay, onCreate, message }) {
   const desktop = useOfficerDesktop();
   const scrollbar = useInboxScrollbar(desktop);
   const [selectedId, setSelectedId] = useState(null);
@@ -68,7 +68,7 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message, conn
 
   return <section className="officer-split-view" aria-label="Situation Reports">
     <SitRepHeader title="Situation Reports" subtitle={`Queued and endorsed SitReps · Brgy. ${barangay}`}
-      onCreate={onCreate} connection={connection} />
+      onCreate={onCreate} />
     {desktop && selected ? <div className="officer-split-body">
       <div className="sitrep-list-scroll officer-scrollbar" {...scrollbar}>
         {message && <p className="sitrep-message" role="status">{message}</p>}
@@ -99,7 +99,7 @@ export function SitRepList({ sitReps, reports, barangay, onCreate, message, conn
   </section>;
 }
 
-export function NewSitRep({ reports, account, onBack, onEndorse, connection, online }) {
+export function NewSitRep({ reports, account, onBack, onEndorse, online }) {
   const [selectedIds, setSelectedIds] = useState(() => reports.slice(0, 1).map(({ id }) => id));
   const [familyOverride, setFamilyOverride] = useState('');
   const [evacuationStatus, setEvacuationStatus] = useState('');
@@ -133,7 +133,7 @@ export function NewSitRep({ reports, account, onBack, onEndorse, connection, onl
   }
 
   return <>
-    <SitRepHeader title="New Situation Report" subtitle={`Brgy. ${account.barangay}`} onBack={onBack} connection={connection} />
+    <SitRepHeader title="New Situation Report" subtitle={`Brgy. ${account.barangay}`} onBack={onBack} />
     <form className="reporter-home-body sitrep-form" onSubmit={submit}>
       <section className="reporter-card sitrep-picker">
         <h2><Icon name="reports" /> Step 1 — Select Reports to Include</h2>
