@@ -1,30 +1,110 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import useDesktop from '../bdrrmo/useOfficerDesktop';
+import useInboxScrollbar from '../bdrrmo/useInboxScrollbar';
+import '../bdrrmo/officer.css';
 import WorkspaceSidebar, { Icon } from '../../components/WorkspaceSidebar';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import WorkspaceProfile from '../../components/WorkspaceProfile';
+import WorkspaceAccountMenu from '../../components/WorkspaceAccountMenu';
+import SignOutDialog from '../../components/SignOutDialog';
 import MdrrmoHotlineLink from '../../components/MdrrmoHotlineLink';
 import ReportDetails from '../flood-reports/ReportDetails';
 import QueueSyncNotice from '../flood-reports/QueueSyncNotice';
 import { RecentReports, ReportHistoryCard } from '../flood-reports/ReportCards';
 import { pendingSync, reportStatuses } from '../flood-reports/reportData';
 
-const navigation = [['home', 'Home'], ['reports', 'My Reports'], ['submit', 'Submit'], ['profile', 'Profile']];
+const desktopNavigation = [['home', 'Home'], ['reports', 'My Reports'], ['submit', 'Submit']];
+const mobileNavigation = [...desktopNavigation, ['profile', 'Profile']];
 
-function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter }) {
+function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter, desktop }) {
+  const results = useRef(null);
+  const listScrollbar = useInboxScrollbar(desktop);
+  const detailScrollbar = useInboxScrollbar(desktop);
+  const [sort, setSort] = useState('newest');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const query = search.trim().toLowerCase();
+  const backToHistory = selected && !fromHome;
+  const backLabel = backToHistory ? 'Back to Report History' : 'Back to Home';
   const visibleReports = reports.filter((report) =>
     (!status || report.status === status) &&
-    `${report.location} ${reporter.fullName}`.toLowerCase().includes(query));
+    (desktop ? report.location : `${report.location} ${reporter.fullName}`).toLowerCase().includes(query));
+  if (desktop) {
+    visibleReports.sort((a, b) => (sort === 'oldest' ? 1 : -1) * ((a.submittedAt ?? 0) - (b.submittedAt ?? 0)));
+  }
+  const current = desktop ? visibleReports.find(report => report.id === selected?.id) ?? visibleReports[0] : null;
+
+  useEffect(() => {
+    if (desktop) results.current.scrollTop = 0;
+  }, [desktop, query, status, sort]);
+
+  useEffect(() => {
+    if (desktop && selected) results.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }, [desktop, selected?.id]);
+
+  const reportList = <div ref={results} className={desktop ? 'reporter-history-results officer-scrollbar' : 'reporter-history-results'}
+    {...(desktop ? listScrollbar : {})}>
+    <ul className="reporter-history-list" aria-label="My reports">
+      {visibleReports.map(report => <li key={report.id}>
+        <ReportHistoryCard report={report} onSelect={() => onSelect(report)} current={report.id === current?.id} />
+      </li>)}
+    </ul>
+    <p className="reporter-history-count" role="status">
+      {visibleReports.length ? `Showing ${visibleReports.length} of ${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`
+        : reports.length ? 'No reports match your search or filter.' : 'No reports yet.'}
+    </p>
+  </div>;
+
+  const statusFilter = <select aria-label="Report status" value={status} onChange={event => {
+    setStatus(event.target.value);
+    if (desktop) onSelect(null);
+  }}>
+    <option value="">All Reports</option>
+    {Object.keys(reportStatuses).map(value => <option key={value}>{value}</option>)}
+  </select>;
+
+  if (desktop) return <section className="officer-inbox officer-split-view reporter-history" aria-labelledby="report-history-title">
+    <header className="reporter-history-header officer-inbox-header">
+      <h1 id="report-history-title" tabIndex={-1}>My Reports</h1>
+      <p>View your submitted and offline reports</p>
+    </header>
+    <div className="officer-inbox-body officer-split-body">
+      <div className="officer-inbox-list-pane">
+        <div className="reporter-history-controls officer-inbox-controls" role="group" aria-label="Search, filter, and sort reports">
+          <label className="reporter-history-search field-focus-group">
+            <Icon name="search" />
+            <input type="search" aria-label="Search by location" placeholder="Search by location…" value={search}
+              onChange={event => { setSearch(event.target.value); onSelect(null); }} />
+          </label>
+          {statusFilter}
+          <select aria-label="Sort reports" value={sort} onChange={event => { setSort(event.target.value); onSelect(null); }}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
+        {reportList}
+      </div>
+      {current ? <section key={current.id} className="officer-review-panel" aria-labelledby="my-report-title">
+        <header className="reporter-history-header officer-review-header">
+          <div className="officer-review-heading">
+            <h2 id="my-report-title">Report Details</h2>
+            <p>Report #{current.id}</p>
+          </div>
+        </header>
+        <div className="officer-review-scroll officer-scrollbar" tabIndex={0} {...detailScrollbar}>
+          <ReportDetails report={current} photoInLocation />
+        </div>
+      </section> : <div className="officer-review-empty"><Icon name="reports" /><p>No reports to display.</p></div>}
+    </div>
+  </section>;
 
   return <section className="reporter-history" aria-labelledby="report-history-title">
     <header className={`reporter-history-header${selected ? '' : ' reporter-history-header-list'}`}>
       <div className="reporter-history-heading">
-        <button className={`reporter-text-button reporter-history-back${selected && !fromHome ? '' : ' reporter-back-home'}`}
-          type="button" onClick={() => selected && !fromHome ? onSelect(null) : onBack()}>
+        <button className={`reporter-text-button reporter-history-back${backToHistory ? '' : ' reporter-back-home'}`}
+          type="button" aria-label={backLabel} onClick={() => backToHistory ? onSelect(null) : onBack()}>
           <span className="reporter-back-icon" aria-hidden="true" />
-          {selected && !fromHome ? 'Back to Report History' : 'Back to Home'}
+          <span className="reporter-back-label">{backLabel}</span>
         </button>
         <div>
           <div className="workspace-title-row">
@@ -41,27 +121,13 @@ function ReportHistory({ reports, onBack, selected, fromHome, onSelect, reporter
         </label>
         <label className="reporter-history-filter">
           <Icon name="filter" />
-          <select aria-label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">All Reports</option>
-            {Object.keys(reportStatuses).map((value) => <option key={value}>{value}</option>)}
-          </select>
+          {statusFilter}
         </label>
       </div>}
     </header>
     {selected ? (
       <ReportDetails key={selected.id} report={selected} />
-    ) : (
-      <div className="reporter-history-results">
-        <ul className="reporter-history-list">
-          {visibleReports.map((report) => <li key={report.id}>
-            <ReportHistoryCard report={report} onSelect={() => onSelect(report)} />
-          </li>)}
-        </ul>
-        <p className="reporter-history-count" role="status">
-          {visibleReports.length ? `Showing ${visibleReports.length} of ${reports.length} reports` : 'No reports match your search or filter.'}
-        </p>
-      </div>
-    )}
+    ) : reportList}
   </section>;
 }
 
@@ -95,7 +161,6 @@ function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, report
             <h2>Recent Reports</h2>
             <button className="reporter-text-button reporter-view-all" type="button" onClick={() => navigate('reports')}>View All Reports</button>
           </div>
-          <p>Your latest reports</p>
           <RecentReports reports={reports.slice(0, 5)} onSelect={onSelectReport} />
         </section>
         <aside className="reporter-hotline">
@@ -109,10 +174,12 @@ function ReporterHome({ reports, navigate, mobileCapture, onSelectReport, report
 
 export default function ReporterWorkspace({ onSignOut, renderReportForm, reporter, onReporterUpdated, reports, onSubmitReport, online, queueSync }) {
   const [screen, setScreen] = useState('home');
+  const desktop = useDesktop();
   const [selectedReport, setSelectedReport] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [photoError, setPhotoError] = useState('');
   const photoPicker = useRef(null);
+  const signOutConfirmation = useRef(null);
   const mobileCapture = typeof navigator !== 'undefined' && (
     navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -147,33 +214,43 @@ export default function ReporterWorkspace({ onSignOut, renderReportForm, reporte
   }
 
   function selectReport(report) {
-    if (screen !== 'reports') navigate('reports');
+    const opening = screen !== 'reports';
+    if (opening) navigate('reports');
     setSelectedReport(report ? { id: report.id, fromHome: screen === 'home' } : null);
+    if (!opening && desktop) return;
     window.scrollTo(0, 0);
     window.requestAnimationFrame(() => document.getElementById('report-history-title')?.focus());
   }
 
-  return <div className={screen === 'submit' ? 'reporter-workspace reporter-workspace-submitting' : 'reporter-workspace'}>
+  return <div className={`reporter-workspace field-reporter-workspace${screen === 'submit' ? ' reporter-workspace-submitting' : ''}`}>
     <input ref={photoPicker} type="file" accept="image/*" capture={mobileCapture ? 'environment' : undefined}
       hidden onChange={(event) => choosePhoto(event.target.files[0])} />
-    <WorkspaceSidebar account={reporter} navigation={navigation} screen={screen} navigate={navigate}
+    <WorkspaceSidebar account={reporter} navigation={desktop ? desktopNavigation : mobileNavigation} screen={screen} navigate={navigate}
+      accountMenu={desktop ? <WorkspaceAccountMenu account={reporter} screen={screen} onNavigate={navigate}
+        onSignOut={() => signOutConfirmation.current.showModal()} /> : undefined}
       mobileSubmitLabel={mobileCapture ? 'Take Photo' : 'New Report'} />
-    <main className="reporter-main">
+    <main className={desktop && screen === 'reports' ? 'reporter-main my-reports-main' : 'reporter-main'}>
       <QueueSyncNotice {...queueSync} />
       {screen === 'home' && <ReporterHome reports={reports} navigate={navigate} mobileCapture={mobileCapture}
         onSelectReport={selectReport} reporter={reporter} />}
-      {screen === 'reports' && <ReportHistory reports={reports} onBack={() => navigate('home')}
+      {screen === 'reports' && <ReportHistory desktop={desktop} reports={reports} onBack={() => navigate('home')}
         selected={reports.find(({ id }) => id === selectedReport?.id)} fromHome={selectedReport?.fromHome} onSelect={selectReport}
         reporter={reporter} />}
       {screen === 'submit' && renderReportForm({
         onSubmitted: onSubmitReport, onBack: () => navigate('home'), photo, photoError, online,
         isPendingReport: (id) => reports.find((report) => report.id === id)?.status === pendingSync,
         onViewReport: (id) => selectReport(reports.find((report) => report.id === id)),
-        mobileCapture, onChoosePhoto: openPhotoPicker,
+        mobileCapture, onChoosePhoto: openPhotoPicker, onDropPhoto: choosePhoto,
         onClearPhoto: () => { setPhoto(null); setPhotoError(''); },
       })}
-      {screen === 'profile' && <WorkspaceProfile account={reporter} onSignOut={onSignOut} onAccountUpdated={onReporterUpdated}
-        />}
+      {screen === 'profile' && <div className="officer-profile-screen">
+        {desktop && <header className="reporter-history-header officer-profile-header">
+          <h1>Profile</h1>
+        </header>}
+        <WorkspaceProfile account={reporter} compact={desktop} fieldReporter mobileReporter={!desktop} avatarLetters={2}
+          onSignOut={desktop ? undefined : onSignOut} onAccountUpdated={onReporterUpdated} />
+      </div>}
     </main>
+    {desktop && <SignOutDialog dialogRef={signOutConfirmation} onSignOut={onSignOut} />}
   </div>;
 }

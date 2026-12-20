@@ -1,27 +1,60 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Icon } from '../../components/WorkspaceSidebar';
 
 const initialFields = {
   generalArea: '', landmark: '', waterLevel: '', waterFlow: '', families: '',
   description: '', evacuation: 'No', rescueBoat: 'Yes', vulnerableResidents: 'None',
 };
 
-function ReportField({ name, label, required, value, error, onChange, options, multiline, ...props }) {
+function ExpandingTextarea(props) {
+  const ref = useRef(null);
+
+  function resize() {
+    const field = ref.current;
+    field.style.height = 'auto';
+    const borders = field.offsetHeight - field.clientHeight;
+    field.style.height = `${field.scrollHeight + borders}px`;
+  }
+
+  useLayoutEffect(resize, [props.value]);
+  useLayoutEffect(() => {
+    const field = ref.current;
+    let width = field.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (field.clientWidth === width) return;
+      width = field.clientWidth;
+      resize();
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, []);
+
+  return <textarea ref={ref} {...props} />;
+}
+
+function ReportField({ name, label, required, value, error, onChange, options, multiline, unit, ...props }) {
   const attributes = {
     id: name, name, value, onChange, required, 'aria-invalid': Boolean(error),
     'aria-describedby': error ? name + '-error' : undefined, ...props,
   };
   return <div>
-    <label htmlFor={name}>{label}{required && ' *'}</label>
+    <label htmlFor={name}>{label}{unit && <span className="report-label-unit"> ({unit})</span>}{required && ' *'}</label>
     {options ? <select {...attributes}>
       {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-    </select> : multiline ? <textarea {...attributes} /> : <input {...attributes} />}
+    </select> : multiline ? <ExpandingTextarea {...attributes} /> : unit ? (
+      <div className="report-unit-input">
+        <input {...attributes} />
+        <span aria-hidden="true">{unit}</span>
+      </div>
+    ) : <input {...attributes} />}
     {error && <p className="error" id={name + '-error'}>{error}</p>}
   </div>;
 }
 
 const yesNo = [['No', 'No'], ['Yes', 'Yes']];
 
-export default function FloodReportForm({ onSubmitted, onViewReport, onBack, photo, photoError, mobileCapture, onChoosePhoto, onClearPhoto, online, isPendingReport }) {
+export default function FloodReportForm({ onSubmitted, onViewReport, onBack, photo, photoError, mobileCapture, onChoosePhoto, onDropPhoto, onClearPhoto, online, isPendingReport }) {
+  const [dragging, setDragging] = useState(false);
   const [fields, setFields] = useState(initialFields);
   const [preview, setPreview] = useState('');
   const [location, setLocation] = useState(null);
@@ -189,14 +222,32 @@ export default function FloodReportForm({ onSubmitted, onViewReport, onBack, pho
           <p className="error summary" role="alert">Check the highlighted fields and try again.</p>
         )}
         <fieldset className="flood-report-fields" disabled={sending}>
-          <section className="reporter-card flood-report-card" aria-labelledby="report-photo">
+          <section className="reporter-card flood-report-card flood-photo-card" aria-labelledby="report-photo">
             <h2 id="report-photo">Photo Evidence *</h2>
             <div className="flood-report-photo">
               {preview && <img src={preview} alt="Flood evidence preview" />}
-              <button className={preview ? 'flood-photo-replace' : 'reporter-primary'} type="button"
+              <button className={preview ? 'flood-photo-replace' : 'reporter-primary flood-photo-upload'} type="button"
+                data-dragging={dragging}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  if (!preview && !mobileCapture && !sending) setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  if (!preview && !mobileCapture && !sending) onDropPhoto(event.dataTransfer.files[0]);
+                }}
                 onClick={onChoosePhoto} aria-invalid={Boolean(!photo && photoMessage)}
                 aria-describedby={photoMessage ? 'report-photo-error' : undefined}>
-                {mobileCapture ? 'Retake photo' : (preview ? 'Replace photo' : 'Upload photo')}
+                {mobileCapture ? 'Retake photo' : preview ? 'Replace photo' : <>
+                  <span className="flood-photo-prompt">
+                    <Icon name="camera" />
+                    Drag and drop a photo
+                    <span>or click to browse</span>
+                  </span>
+                  <span className="flood-photo-label">Upload photo</span>
+                </>}
               </button>
             </div>
             {photoMessage && <p className="error" id="report-photo-error" role="alert">{photoMessage}</p>}
@@ -220,7 +271,7 @@ export default function FloodReportForm({ onSubmitted, onViewReport, onBack, pho
           </section>
           <section className="reporter-card flood-report-card" aria-labelledby="report-flood-details">
             <h2 id="report-flood-details">Flood Details</h2>
-            {field('waterLevel', 'Flood Level (cm)', { required: true, type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: 'Enter exact depth in centimeters' })}
+            {field('waterLevel', 'Flood Level', { unit: 'cm', required: true, type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: 'Enter flood level' })}
             {field('waterFlow', 'Water Flow', { required: true, options: [['', 'Select water flow'], ['Still', 'Still'], ['Slow', 'Slow'], ['Fast', 'Fast']] })}
             {field('families', 'Estimated Affected Families', { type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: 'Number of families' })}
             {field('description', 'Situation Description', { required: true, multiline: true, rows: 3, minLength: 10, placeholder: 'Describe the flood situation, affected areas, and immediate concerns…' })}

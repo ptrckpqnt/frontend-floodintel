@@ -2,6 +2,7 @@ import React from 'react';
 import AccountAvatar from './AccountAvatar';
 
 const icons = {
+  edit: 'M4 20l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19z M15 5l4 4',
   menu: 'M4 6h16M4 12h16M4 18h16',
   back: 'M19 12H5m6-6-6 6 6 6',
   close: 'M6 6l12 12M18 6 6 18',
