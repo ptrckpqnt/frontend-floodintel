@@ -17,8 +17,9 @@ const barangayOfficers = {
   list: listBarangayOfficers, create: createBarangayOfficer, remove: removeBarangayOfficer,
 };
 
-function TeamAccountForm({ team, titleId, busy, setBusy, onCancel, onCreated }) {
+function TeamAccountForm({ team, titleId, busy, setBusy, onCancel, onCreated, page }) {
   const [error, setError] = useState('');
+  const errorRef = useRef(null);
 
   async function submit(event) {
     event.preventDefault();
@@ -31,14 +32,15 @@ function TeamAccountForm({ team, titleId, busy, setBusy, onCancel, onCreated }) 
       onCreated();
     } catch (failure) {
       setError(failure.message);
+      if (page) requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
       setBusy(false);
     }
   }
 
-  return <form className="reporter-card officer-team-form" onSubmit={submit}>
-    <h2 id={titleId}>{team.formTitle}</h2>
-    <p>Share the email or mobile number and temporary password with the new team member after creating their account.</p>
+  const submitButton = <button type="submit" disabled={busy} className="reporter-primary">{busy ? 'Creating…' : 'Create Account'}</button>;
+  const hint = <p>Share the email or mobile number and temporary password with the new team member after creating their account.</p>;
+  const fields = (
     <fieldset disabled={busy}>
       <label>Full Name *<input name="fullName" autoComplete="off" placeholder="Juan Dela Cruz" required /></label>
       <label>Email *<input name="email" type="email" autoComplete="off" placeholder="juan@example.com" required /></label>
@@ -49,21 +51,37 @@ function TeamAccountForm({ team, titleId, busy, setBusy, onCancel, onCreated }) 
         <PasswordInput id="officer-team-password" name="password" autoComplete="new-password" minLength={6}
           placeholder="At least 6 characters" required />
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="officer-team-form-actions">
+      {error && <p ref={errorRef} tabIndex={-1} className="error" role="alert">{error}</p>}
+      {!page && <div className="officer-team-form-actions">
         <button type="button" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="reporter-primary">{busy ? 'Creating…' : 'Create Account'}</button>
-      </div>
+        {submitButton}
+      </div>}
     </fieldset>
+  );
+
+  if (page) return <form className="reporter-edit-form profile-edit-page officer-team-form" onSubmit={submit} aria-busy={busy}>
+    <header>
+      <button type="button" aria-label="Back to Manage Team" onClick={onCancel} disabled={busy}><Icon name="back" /></button>
+      <h1 id={titleId} tabIndex={-1} autoFocus>Add Field Reporter</h1>
+    </header>
+    <div className="profile-edit-fields">{hint}{fields}</div>
+    <div className="reporter-edit-actions">{submitButton}</div>
+  </form>;
+
+  return <form className="reporter-card officer-team-form" onSubmit={submit}>
+    <h2 id={titleId}>{team.formTitle}</h2>
+    {hint}
+    {fields}
   </form>;
 }
 
-export default function OfficerTeam({ account, inlineAddButton = false, readOnly = false }) {
+export default function OfficerTeam({ account, inlineAddButton = false, readOnly = false, mobilePage = false }) {
   const municipal = account.role === 'MDRRMO Officer';
   const team = municipal ? barangayOfficers : fieldReporters;
   const detailsGroup = useId();
   const formTitleId = useId();
   const addDialog = useRef(null);
+  const addTrigger = useRef(null);
   const [members, setMembers] = useState(team.list);
   const [showForm, setShowForm] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
@@ -85,23 +103,29 @@ export default function OfficerTeam({ account, inlineAddButton = false, readOnly
   }
 
   function closeForm() {
-    if (municipal) setShowForm(false);
+    if (showForm) {
+      setShowForm(false);
+      if (!municipal) requestAnimationFrame(() => addTrigger.current?.focus());
+    }
     else addDialog.current.close();
   }
 
   const addButton = !readOnly && !showForm && <button type="button" className="reporter-primary officer-team-add"
-    aria-haspopup={municipal ? undefined : 'dialog'} onClick={() => {
+    ref={addTrigger} aria-haspopup={municipal || mobilePage ? undefined : 'dialog'} onClick={() => {
       setMessage('');
-      if (municipal) setShowForm(true);
+      if (mobilePage) window.scrollTo(0, 0);
+      if (municipal || mobilePage) setShowForm(true);
       else addDialog.current.showModal();
     }}><Icon name="submit" /> Add {team.role}</button>;
 
-  const accountForm = <TeamAccountForm key={formVersion} team={team} titleId={formTitleId}
+  const accountForm = <TeamAccountForm key={formVersion} team={team} titleId={formTitleId} page={showForm && !municipal}
     busy={creatingAccount} setBusy={setCreatingAccount} onCancel={closeForm} onCreated={() => {
       setMembers(team.list());
       setMessage(`${team.role} account created.`);
       closeForm();
     }} />;
+
+  if (showForm && !municipal) return accountForm;
 
   return <div className="officer-team-layout">
     <div className="officer-team-side">

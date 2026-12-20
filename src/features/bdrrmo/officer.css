@@ -40,6 +40,8 @@
 .officer-actions .officer-inbox-action:hover { background: #dbe9ff; }
 
 @media (width < 900px) {
+  .officer-workspace .officer-inbox-header h1 { margin: 0 0 3px; font-size: 1.2rem; }
+  .officer-workspace .sitrep-create { min-height: 44px; margin-bottom: 16px; }
   .officer-workspace .reporter-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .officer-workspace .reporter-sidebar { padding-inline: 6px; }
   .officer-workspace .reporter-nav button { padding-inline: 3px; }
